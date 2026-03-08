@@ -1,10 +1,17 @@
-import { getUser } from "@/app/api/fetchData";
+import { getUser } from "@/app/api/user";
+import { getTimestamp } from "@/lib/util";
+
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  return [{ id: "1" }, { id: "3" }];
+}
 
 // Make the component function 'async'
 export default async function User({
   params,
 }: {
-  params: Promise<{ id: string }>; // Type params as a Promise in TypeScript
+  params: Promise<{ id: any }>; // Type params as a Promise in TypeScript
 }) {
   // Await the params to access the slug
   const { id } = await params;
@@ -15,9 +22,14 @@ export default async function User({
   const data = await getUser(id);
   console.log(data);
 
+  const timestamp = getTimestamp();
+
   return (
     <div>
-      <h1>Name: {data === undefined ? "???" : data.username}</h1>
+      <h1>
+        Name: {data === undefined ? "???" : data.username}, timestamp:{" "}
+        {timestamp}
+      </h1>
       {/* ... rest of your component */}
     </div>
   );
