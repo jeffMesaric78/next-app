@@ -1,4 +1,5 @@
 import { getUser } from "@/app/api/user";
+import Appointments from "@/app/Appointments";
 import { getTimestamp } from "@/lib/util";
 
 export const dynamicParams = false;
@@ -8,7 +9,7 @@ export async function generateStaticParams() {
 }
 
 // Make the component function 'async'
-export default async function User({
+export default async function UserPage({
   params,
 }: {
   params: Promise<{ id: any }>; // Type params as a Promise in TypeScript
@@ -24,12 +25,15 @@ export default async function User({
 
   const timestamp = getTimestamp();
 
+  const userInstance: Practitioner = { id: 1, name: data.username };
+
   return (
     <div>
       <h1>
         Name: {data === undefined ? "???" : data.username}, timestamp:{" "}
         {timestamp}
       </h1>
+      <Appointments practitioner={userInstance} />
       {/* ... rest of your component */}
     </div>
   );

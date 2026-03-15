@@ -3,6 +3,7 @@ import "server-only";
 import { query, query2 } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
+///user will have a lot more, eg portal subdomain etc
 export interface User {
   id: number;
   username: string;
@@ -46,6 +47,23 @@ export async function getUser(id: Number): Promise<User> {
     const { rows } = await query("SELECT * FROM user_account WHERE id = $1", [
       id,
     ]);
+
+    return rows[0];
+  } catch (error) {
+    console.error("Database Error:", error);
+    throw new Error("Failed to fetch user data.");
+  }
+}
+
+export async function checkUser(
+  username: String,
+  password: String,
+): Promise<User> {
+  try {
+    const { rows } = await query(
+      "SELECT * FROM user_account WHERE username = $1 and password = $2",
+      [username, password],
+    );
 
     return rows[0];
   } catch (error) {

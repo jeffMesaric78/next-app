@@ -5,7 +5,7 @@ import React from "react";
 
 export const revalidate = 20;
 
-export default async function Users() {
+export default async function UsersPage() {
   ///replace this with getStaticProps?? can put revalidate options there...
   const data = await getUsers();
 
