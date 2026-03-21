@@ -21,9 +21,9 @@ export default async function UsersPage() {
         {data.map((item) => (
           <React.Fragment key={item.id}>
             <li>
-              username: {item.username}, email: {item.email}, {timestamp}
+              username: {item.name}, email: {item.email}, {timestamp}
             </li>
-            <Link href={`/sites/${item.username}`}>Portal</Link>
+            <Link href={`/sites/${item.name}`}>Portal</Link>
           </React.Fragment>
         ))}
       </ul>

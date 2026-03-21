@@ -4,9 +4,9 @@ import { getTimestamp } from "@/lib/util";
 
 export const dynamicParams = false;
 
-export async function generateStaticParams() {
+/*export async function generateStaticParams() {
   return [{ id: "1" }, { id: "3" }];
-}
+}*/
 
 // Make the component function 'async'
 export default async function UserPage({
@@ -25,15 +25,18 @@ export default async function UserPage({
 
   const timestamp = getTimestamp();
 
-  const userInstance: Practitioner = { id: 1, name: data.username };
+  //const userInstance: Practitioner = { id: 1, name: data.name };
 
   return (
     <div>
-      <h1>
-        Name: {data === undefined ? "???" : data.username}, timestamp:{" "}
-        {timestamp}
-      </h1>
-      <Appointments practitioner={userInstance} />
+      {data === undefined ? (
+        "???"
+      ) : (
+        <>
+          <h1>Name: data.name, timestamp: {timestamp}</h1>
+          <Appointments practitioner={{ id: 1, name: data.name }} />
+        </>
+      )}
       {/* ... rest of your component */}
     </div>
   );

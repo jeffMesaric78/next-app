@@ -6,8 +6,9 @@ import { revalidatePath } from "next/cache";
 ///user will have a lot more, eg portal subdomain etc
 export interface User {
   id: number;
-  username: string;
+  name: string;
   email: string;
+  role: string;
 }
 
 export async function getUsers(): Promise<User[]> {
@@ -56,16 +57,40 @@ export async function getUser(id: Number): Promise<User> {
 }
 
 export async function checkUser(
-  username: String,
+  email: String,
   password: String,
 ): Promise<User> {
   try {
     const { rows } = await query(
-      "SELECT * FROM user_account WHERE username = $1 and password = $2",
-      [username, password],
+      "SELECT * FROM user_account WHERE email = $1 and password = $2",
+      [email, password],
     );
 
     return rows[0];
+  } catch (error) {
+    console.error("Database Error:", error);
+    throw new Error("Failed to fetch user data.");
+  }
+}
+
+export async function addUser(
+  email: String,
+  password: String,
+  name: String,
+): Promise<number> {
+  try {
+    const result = await query(
+      "insert into user_account (email,password,name,role) values ($1,$2,$3,user) RETURNING id",
+      [email, password, name],
+    );
+
+    console.log(result);
+
+    if (result.rowCount && result.rowCount > 0) {
+      return result.rows[0].id;
+    }
+
+    return -1;
   } catch (error) {
     console.error("Database Error:", error);
     throw new Error("Failed to fetch user data.");
