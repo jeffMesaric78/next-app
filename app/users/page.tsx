@@ -23,7 +23,9 @@ export default async function UsersPage() {
             <li>
               username: {item.name}, email: {item.email}, {timestamp}
             </li>
-            <Link href={`/sites/${item.name}`}>Portal</Link>
+            {item.portal_id && item.portal_id.length > 0 && (
+              <Link href={`/sites/${item.portal_id}`}>Portal</Link>
+            )}
           </React.Fragment>
         ))}
       </ul>

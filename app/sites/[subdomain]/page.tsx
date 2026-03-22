@@ -7,6 +7,17 @@ export default async function TenantPage({
   // Await the params to access the slug
 
   const { subdomain } = await params;
+
   console.log(subdomain);
-  return <h1>Welcome to the portal for {subdomain}</h1>;
+  if (subdomain === "null") {
+    console.log("null");
+  } else {
+    console.log("not null");
+  }
+
+  return (
+    <h1>
+      {subdomain === null ? "???" : `Welcome to the portal for ${subdomain}`}
+    </h1>
+  );
 }

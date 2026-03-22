@@ -2,6 +2,9 @@ import "server-only";
 
 import { query, query2 } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import crypto from "crypto";
+import { getRedis } from "@/lib/redis";
+import { cookies } from "next/headers";
 
 ///user will have a lot more, eg portal subdomain etc
 export interface User {
@@ -9,6 +12,42 @@ export interface User {
   name: string;
   email: string;
   role: string;
+  portal_id: string | null;
+}
+
+const COOKIE_SESSION_KEY = "session-id";
+const SESSION_EXPIRATION_SECONDS = 60 * 60 * 24;
+export interface SessionSchema {
+  id: number;
+  role: string;
+}
+
+export async function getCurrentUser(): Promise<
+  SessionSchema | null | undefined
+> {
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get(COOKIE_SESSION_KEY)?.value;
+
+  if (sessionId) {
+    const redis = await getRedis();
+
+    const rawUser = await redis.get(`session:${sessionId}`);
+
+    if (rawUser) {
+      let user: SessionSchema | undefined;
+
+      try {
+        const data: unknown = JSON.parse(rawUser);
+        user = data as SessionSchema;
+
+        return user;
+        ///then can use this to get more info from the db...
+      } catch (error) {
+        console.error("Failed to parse user data:", error);
+        return null;
+      }
+    }
+  }
 }
 
 export async function getUsers(): Promise<User[]> {
@@ -73,15 +112,33 @@ export async function checkUser(
   }
 }
 
+export async function checkEmail(email: String): Promise<Boolean> {
+  try {
+    const result = await query("SELECT * FROM user_account WHERE email = $1", [
+      email,
+    ]);
+
+    if (result.rowCount && result.rowCount > 0) {
+      return true;
+    }
+
+    return false;
+  } catch (error) {
+    console.error("Database Error:", error);
+    throw new Error("Failed to fetch user data.");
+  }
+}
+
 export async function addUser(
-  email: String,
-  password: String,
-  name: String,
+  email: string,
+  password: string,
+  name: string,
+  salt: string,
 ): Promise<number> {
   try {
     const result = await query(
-      "insert into user_account (email,password,name,role) values ($1,$2,$3,user) RETURNING id",
-      [email, password, name],
+      "insert into user_account (email,password,name,salt) values ($1,$2,$3,$4) RETURNING id",
+      [email, password, name, salt],
     );
 
     console.log(result);
@@ -95,4 +152,25 @@ export async function addUser(
     console.error("Database Error:", error);
     throw new Error("Failed to fetch user data.");
   }
+}
+
+export async function createUserSession(id: number) {
+  const user = await getUser(id);
+  const redis = await getRedis();
+
+  const sessionId = crypto.randomBytes(512).toString("hex").normalize();
+
+  const sessionInfo: SessionSchema = { id: user.id, role: user.role };
+
+  await redis.set(`session:${sessionId}`, JSON.stringify(sessionInfo), {
+    EX: SESSION_EXPIRATION_SECONDS,
+  });
+
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_SESSION_KEY, sessionId, {
+    secure: true,
+    httpOnly: true,
+    sameSite: "lax",
+    expires: Date.now() + SESSION_EXPIRATION_SECONDS * 1000,
+  });
 }
